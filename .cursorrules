@@ -1,0 +1,5 @@
+# Reglas de Codificación para CívicaWeb
+- Estilo de código: Siempre utiliza Tailwind CSS de forma responsiva (Mobile-First).
+- Persistencia: Todo debe almacenarse en LocalStorage usando JSON estructurado.
+- Seguridad: Sanitizar siempre los inputs de texto del usuario para mitigar ataques XSS antes de guardar.
+- Idioma: Los comentarios del código y la interfaz deben estar en español.
