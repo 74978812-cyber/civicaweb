@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CívicaWeb - Gestión de Reportes Ciudadanos</title>
+    <!-- Tailwind CSS para diseño responsivo rápido -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+
+    <!-- Navegación -->
+    <nav class="bg-indigo-600 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold tracking-wide">🏙️ CívicaWeb</h1>
+            <span class="text-sm bg-indigo-700 px-3 py-1 rounded-full border border-indigo-500">Módulo Ciudadano</span>
+        </div>
+    </nav>
+
+    <!-- Contenido Principal -->
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        
+        <!-- Indicadores / KPIs Reactivos -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <p class="text-xs text-slate-500 font-semibold uppercase">Total Reportes</p>
+                <p id="kpi-total" class="text-2xl font-bold text-indigo-600">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <p class="text-xs text-slate-500 font-semibold uppercase">Pendientes</p>
+                <p id="kpi-pendiente" class="text-2xl font-bold text-amber-500">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <p class="text-xs text-slate-500 font-semibold uppercase">En Proceso</p>
+                <p id="kpi-proceso" class="text-2xl font-bold text-blue-500">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <p class="text-xs text-slate-500 font-semibold uppercase">Solucionados</p>
+                <p id="kpi-resuelto" class="text-2xl font-bold text-emerald-500">0</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Formulario de Reportes -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 h-fit">
+                <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <span>✍️</span> Crear Nuevo Reporte
+                </h2>
+                <form id="form-reporte" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Título del Incidente</label>
+                        <input type="text" id="titulo" required placeholder="Ej. Bache profundo en avenida" 
+                            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Categoría</label>
+                        <select id="categoria" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                            <option value="🛠️ Bache">🛠️ Bache</option>
+                            <option value="💡 Luminaria">💡 Luminaria</option>
+                            <option value="🗑️ Basura">🗑️ Basura</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Dirección / Ubicación</label>
+                        <input type="text" id="direccion" required placeholder="Ej. Av. Central 123" 
+                            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 rounded-lg text-sm transition-colors shadow-sm">
+                        Enviar Reporte Ciudadano
+                    </button>
+                </form>
+            </div>
+
+            <!-- Tabla de Trazabilidad de Datos -->
+            <div class="lg:grid lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <span>📋</span> Historial de Reportes Registrados
+                </h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-slate-400 text-xs uppercase font-semibold">
+                                <th class="py-3 px-2">ID</th>
+                                <th class="py-3 px-2">Incidente</th>
+                                <th class="py-3 px-2">Categoría</th>
+                                <th class="py-3 px-2">Dirección</th>
+                                <th class="py-3 px-2">Fecha</th>
+                                <th class="py-3 px-2 text-right">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-reportes" class="divide-y divide-slate-100 text-slate-700">
+                            <!-- Los datos inyectados por JS van aquí -->
+                        </tbody>
+                    </table>
+                    <div id="sin-datos" class="text-center py-8 text-slate-400 hidden">
+                        No hay reportes registrados en el almacenamiento local.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Lógica del Sistema & Persistencia Relacional LocalStorage -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('form-reporte');
+            
+            // Inicializar almacenamiento simulando el SDD
+            if (!localStorage.getItem('civica_data')) {
+                localStorage.setItem('civica_data', JSON.stringify([]));
+                localStorage.setItem('civica_last_id', '0');
+            }
+
+            // Manejador del Formulario (Registro de datos)
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                // Auditoría básica defensiva (Sanitización anti-XSS básica)
+                const limpiarTexto = (texto) => texto.replace(/[<>]/g, '');
+
+                let listado = JSON.parse(localStorage.getItem('civica_data'));
+                let ultimoId = parseInt(localStorage.getItem('civica_last_id')) + 1;
+
+                const nuevoReporte = {
+                    id: ultimoId,
+                    titulo: limpiarTexto(document.getElementById('titulo').value),
+                    categoria: document.getElementById('categoria').value,
+                    direccion: limpiarTexto(document.getElementById('direccion').value),
+                    fecha: new Date().toLocaleDateString('es-ES'),
+                    estado: 'PENDIENTE'
+                };
+
+                listado.push(nuevoReporte);
+                localStorage.setItem('civica_data', JSON.stringify(listado));
+                localStorage.setItem('civica_last_id', ultimoId.toString());
+
+                form.reset();
+                renderizar(); // Ciclo reactivo de actualización
+            });
+
+            // Función de Renderizado Core (Refactorización unificada de KPIs y Tabla)
+            function renderizar() {
+                const listado = JSON.parse(localStorage.getItem('civica_data')) || [];
+                const tbody = document.getElementById('tabla-reportes');
+                const sinDatos = document.getElementById('sin-datos');
+                
+                tbody.innerHTML = '';
+
+                // Contadores para KPIs
+                let total = listado.length;
+                let pendientes = 0;
+                let procesos = 0;
+                let resueltos = 0;
+
+                if (total === 0) {
+                    sinDatos.classList.remove('hidden');
+                } else {
+                    sinDatos.classList.add('hidden');
+                    
+                    // Renderizado lineal inverso para ver lo más reciente arriba
+                    listado.slice().reverse().forEach(rep => {
+                        if(rep.estado === 'PENDIENTE') pendientes++;
+                        
+                        const fila = document.createElement('tr');
+                        fila.className = "hover:bg-slate-50 transition-colors";
+                        fila.innerHTML = `
+                            <td class="py-3 px-2 font-mono text-xs text-slate-400">#${rep.id}</td>
+                            <td class="py-3 px-2 font-medium text-slate-900">${rep.titulo}</td>
+                            <td class="py-3 px-2 text-xs"><span class="px-2 py-0.5 bg-slate-100 rounded">${rep.categoria}</span></td>
+                            <td class="py-3 px-2 text-slate-500 max-w-[150px] truncate">${rep.direccion}</td>
+                            <td class="py-3 px-2 text-slate-500 text-xs">${rep.fecha}</td>
+                            <td class="py-3 px-2 text-right"><span class="px-2 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold rounded-full">${rep.estado}</span></td>
+                        `;
+                        tbody.appendChild(fila);
+                    });
+                }
+
+                // Actualizar los paneles métricos superiores en tiempo real
+                document.getElementById('kpi-total').textContent = total;
+                document.getElementById('kpi-pendiente').textContent = pendientes;
+                document.getElementById('kpi-proceso').textContent = procesos;
+                document.getElementById('kpi-resuelto').textContent = resueltos;
+            }
+
+            // Carga inicial al montar la aplicación
+            renderizar();
+        });
+    </script>
+</body>
+</html>
